@@ -36,8 +36,11 @@ MENTION_PATTERN = None  # populated by set_account_name below
 def set_account_name(name):
 	global ACCOUNT_NAME, MENTION_PATTERN
 	ACCOUNT_NAME = name
+	# The username may be wrapped in a markdown link, eg
+	# "[u/RemindMeBot](https://www.reddit.com/user/RemindMeBot/) repeat 1 day",
+	# so the keyword can follow any run of non-space characters.
 	MENTION_PATTERN = re.compile(
-		rf"/?u/{re.escape(name.lower())}(?:\s+(repeat|cakeday))?\b"
+		rf"/?u/{re.escape(name.lower())}\b(?:\S*?\s+(repeat|cakeday)\b)?"
 	)
 
 

@@ -187,7 +187,7 @@ def parse_comment(comment, database, count_string, reddit):
 		time = "1 year"
 
 	else:
-		time = utils.find_reminder_time(comment.body, trigger)
+		time = utils.find_reminder_time(comment.body, trigger, mention=mention)
 		if time is None and mention:
 			time = utils.find_reminder_time_next_line(comment.body, trigger)
 		message_text = utils.find_reminder_message(comment.body, trigger)

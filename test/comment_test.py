@@ -786,6 +786,67 @@ def test_process_mention_time_after_blank_line(database, reddit):
 	assert reminders[0].message == "check this"
 
 
+def process_test_comment(database, reddit, body, username="Watchful1"):
+	created = utils.datetime_now()
+	comment_id = reddit_test.random_id()
+	thread_id = reddit_test.random_id()
+	comment = reddit_test.RedditObject(
+		body=body,
+		author=username,
+		created=created,
+		id=comment_id,
+		link_id="t3_"+thread_id,
+		permalink=f"/r/test/{thread_id}/_/{comment_id}/",
+		subreddit="test"
+	)
+	reddit.add_comment(comment)
+	comments.process_comment(comment.get_ingest_comment(), reddit, database)
+	return created, comment, database.get_all_user_reminders(username)
+
+
+def linked_mention():
+	return f"[u/{static.ACCOUNT_NAME}](https://www.reddit.com/user/{static.ACCOUNT_NAME}/)"
+
+
+def test_process_mention_linked(database, reddit):
+	created, comment, reminders = process_test_comment(database, reddit, f"{linked_mention()} 1 week")
+
+	assert "Defaulted to one day" not in comment.get_first_child().body
+	assert len(reminders) == 1
+	assert reminders[0].target_date == created + timedelta(days=7)
+	assert reminders[0].message is None
+
+
+def test_process_mention_linked_time_on_next_line(database, reddit):
+	created, comment, reminders = process_test_comment(database, reddit, f"{linked_mention()}\n\n2 days")
+
+	assert len(reminders) == 1
+	assert reminders[0].target_date == created + timedelta(days=2)
+
+
+def test_process_mention_linked_with_message(database, reddit):
+	created, comment, reminders = process_test_comment(
+		database, reddit, f"{linked_mention()} 3 days [check this]")
+
+	assert len(reminders) == 1
+	assert reminders[0].target_date == created + timedelta(days=3)
+	assert reminders[0].message == "check this"
+
+
+def test_process_mention_linked_repeat(database, reddit):
+	created, comment, reminders = process_test_comment(database, reddit, f"{linked_mention()} repeat 1 day")
+
+	assert len(reminders) == 1
+	assert reminders[0].target_date == created + timedelta(hours=24)
+	assert reminders[0].recurrence == "1 day"
+
+
+def test_find_reminder_time_attached_time_with_text_after():
+	time = utils.find_reminder_time(f"!{static.TRIGGER}2days to check this", static.TRIGGER_LOWER)
+
+	assert time == "2days to check this"
+
+
 def test_process_mention_no_time_defaults(database, reddit):
 	created = utils.datetime_now()
 	username = "Watchful1"

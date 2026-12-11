@@ -52,7 +52,7 @@ def process_error(message, exception, traceback):
 def find_reminder_message(body, trigger):
 	line_match = re.search(
 		r'(?:{trigger}.+)(?:(?:\[)([^\]]+?)(?:\])|(?:\")([^\"]+?)(?:\")|(?:“)([^”]*?)(?:”))(?:[^(]|\n|$)'.format(
-			trigger=trigger),
+			trigger=re.escape(trigger)),
 		body,
 		flags=re.IGNORECASE)
 	if line_match:
@@ -68,7 +68,19 @@ def find_reminder_message(body, trigger):
 		return None
 
 
-def find_reminder_time(body, trigger):
+def find_reminder_time(body, trigger, mention=False):
+	trigger = re.escape(trigger)
+	if mention:
+		# A mentioned username can be wrapped in a markdown link, eg
+		# "[u/RemindMeBot](https://www.reddit.com/user/RemindMeBot/) 1 week", so
+		# skip everything up to the next space. A time is never written attached
+		# to a username, so there's no no-space form to fall back to.
+		regex_string = r'(?:{trigger}\S* +)(.*?)(?:\[|\n|\"|“|$|http)'.format(trigger=trigger)
+		times = re.findall(regex_string, body, flags=re.IGNORECASE)
+		if len(times) > 0 and times[0] != "":
+			return times[0][:80]
+		return None
+
 	regex_string = r'(?:{trigger}[^\w\n]? +)(.*?)(?:\[|\n|\"|“|$|http)'.format(trigger=trigger)
 	times = re.findall(regex_string, body, flags=re.IGNORECASE)
 	if len(times) > 0 and times[0] != "":
