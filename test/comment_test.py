@@ -841,6 +841,13 @@ def test_process_mention_linked_repeat(database, reddit):
 	assert reminders[0].recurrence == "1 day"
 
 
+def test_find_reminder_time_mention_whitespace():
+	for mention in [f"u/{static.ACCOUNT_NAME}", linked_mention()]:
+		for space in [" ", "\t", " "]:
+			time = utils.find_reminder_time(f"{mention}{space}1 week", f"u/{static.ACCOUNT_NAME.lower()}", mention=True)
+			assert time == "1 week", repr(mention + space)
+
+
 def test_find_reminder_time_attached_time_with_text_after():
 	time = utils.find_reminder_time(f"!{static.TRIGGER}2days to check this", static.TRIGGER_LOWER)
 
